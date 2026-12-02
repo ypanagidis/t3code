@@ -1,4 +1,4 @@
-import { rewindToMessage } from "./chat/chatViewSend";
+import { applyComposerModelOptions, rewindToMessage } from "./chat/chatViewSend";
 import * as session from "../state/session";
 import {
   environmentContextRecord,
@@ -1831,5 +1831,37 @@ describe("resolveThreadErrorBanner", () => {
     },
   ])("$name", ({ input, expected }) => {
     expect(resolveThreadErrorBanner(input)).toEqual(expected);
+  });
+});
+
+describe("applyComposerModelOptions", () => {
+  it("sends every selected model with its provider's composer effort", () => {
+    const codex = ProviderInstanceId.make("codex");
+    const claude = ProviderInstanceId.make("claudeAgent");
+    const selections = [
+      { instanceId: codex, model: "gpt-5.5", options: [{ id: "reasoningEffort", value: "low" }] },
+      { instanceId: claude, model: "claude-opus-5-5" },
+    ];
+
+    expect(
+      applyComposerModelOptions(selections, {
+        [codex]: [{ id: "reasoningEffort", value: "xhigh" }],
+        [claude]: [{ id: "effort", value: "max" }],
+      }),
+    ).toEqual([
+      { instanceId: codex, model: "gpt-5.5", options: [{ id: "reasoningEffort", value: "xhigh" }] },
+      { instanceId: claude, model: "claude-opus-5-5", options: [{ id: "effort", value: "max" }] },
+    ]);
+  });
+
+  it("keeps a model's own options when its provider has none in the composer", () => {
+    const codex = ProviderInstanceId.make("codex");
+    const selection = {
+      instanceId: codex,
+      model: "gpt-5.5",
+      options: [{ id: "reasoningEffort", value: "low" }],
+    };
+
+    expect(applyComposerModelOptions([selection], null)).toEqual([selection]);
   });
 });
