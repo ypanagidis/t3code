@@ -2,6 +2,7 @@ import {
   CommandId,
   type EnvironmentId,
   type ModelSelection,
+  type ProviderOptionSelection,
   type ScopedThreadRef,
   type ThreadId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
@@ -372,6 +373,26 @@ export function restoreComposerDraft(
     ),
   );
   return images;
+}
+
+/**
+ * Gives each selected model the options its provider has in the composer, the ones a single
+ * send of that model would use, instead of the ones it had when it was added.
+ */
+export function applyComposerModelOptions(
+  selections: ReadonlyArray<ModelSelection>,
+  modelOptionsByInstance:
+    | Partial<Record<string, ReadonlyArray<ProviderOptionSelection>>>
+    | null
+    | undefined,
+): ReadonlyArray<ModelSelection> {
+  return selections.map((selection) =>
+    createModelSelection(
+      selection.instanceId,
+      selection.model,
+      modelOptionsByInstance?.[selection.instanceId] ?? selection.options,
+    ),
+  );
 }
 
 export interface MultipleModelTarget {
