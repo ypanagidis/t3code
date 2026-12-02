@@ -62,7 +62,7 @@ import {
   useToggleEnvironmentModelFavorite,
 } from "~/hooks/useSettings";
 import { announce } from "~/lib/announce";
-import { cn } from "~/lib/utils";
+import { cn, isMacPlatform } from "~/lib/utils";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
 import { TooltipProvider } from "../ui/tooltip";
 import { InlineButton } from "../ui/button";
@@ -170,6 +170,13 @@ function adjacentModelPickerProvider(input: {
         : providers.length - 1
       : (index + input.direction + providers.length) % providers.length
   ]!;
+}
+
+// Ctrl-click opens the context menu on macOS, so Shift stays the modifier there.
+function isAdditiveModelSelectEvent(event: Event | { ctrlKey: boolean; shiftKey: boolean }) {
+  if (isMacPlatform(navigator.platform)) return "shiftKey" in event && event.shiftKey === true;
+
+  return "ctrlKey" in event && event.ctrlKey === true;
 }
 
 const EMPTY_MODEL_JUMP_LABELS = new Map<string, string>();
@@ -1039,7 +1046,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               handleModelSelect(
                 model.slug,
                 model.instanceId,
-                "shiftKey" in details.event && details.event.shiftKey === true,
+                isAdditiveModelSelectEvent(details.event),
               );
             }
           }}
@@ -1132,7 +1139,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                   }
                   const model = parseModelPickerModelKey(highlightedModelKeyRef.current);
                   if (model) {
-                    handleModelSelect(model.slug, model.instanceId, e.shiftKey);
+                    handleModelSelect(model.slug, model.instanceId, isAdditiveModelSelectEvent(e));
                   }
                   return;
                 }
