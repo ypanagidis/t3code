@@ -13,6 +13,7 @@ import "~/index.css";
 
 import { act, fakeTimers, render } from "../../../test/render";
 import { __setClientSettingsForTests } from "../../hooks/useSettings";
+import { isMacPlatform } from "../../lib/utils";
 import { deriveProviderInstanceEntries } from "../../providerInstances";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 
@@ -86,11 +87,13 @@ it("keeps each registry image when adding a model from another ACP agent", async
   await vi.waitFor(() => expect(imageWidths()).toEqual([11]));
   await screen.getByRole("button", { name: "First model", exact: true }).click();
   await page.getByRole("button", { name: "Second agent", exact: true }).click();
-  await userEvent.keyboard("{Shift>}");
+  // Adding a model to the selection takes Shift on macOS and Ctrl elsewhere.
+  const additiveKey = isMacPlatform(navigator.platform) ? "Shift" : "Control";
+  await userEvent.keyboard(`{${additiveKey}>}`);
   try {
     await page.getByRole("option", { name: /Second model/ }).click();
   } finally {
-    await userEvent.keyboard("{/Shift}");
+    await userEvent.keyboard(`{/${additiveKey}}`);
   }
   await userEvent.keyboard("{Escape}");
   await vi.waitFor(() => expect(imageWidths()).toEqual([11, 17]));
