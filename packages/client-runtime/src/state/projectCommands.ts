@@ -230,6 +230,15 @@ export function createProjectEnvironmentAtoms<R, E>(
       label: "environment-data:projects:list-submodules",
       tag: WS_METHODS.projectsListSubmodules,
     }),
+    moveThreadWorkspace: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:threads:move-workspace",
+      tag: WS_METHODS.threadsMoveWorkspace,
+      scheduler: projectScheduler,
+      concurrency: {
+        mode: "serial",
+        key: ({ environmentId, input }) => `${environmentId}:${input.threadId}`,
+      },
+    }),
     createFromThread: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:projects:create-from-thread",
       tag: WS_METHODS.projectsCreateFromThread,
