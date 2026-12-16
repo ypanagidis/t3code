@@ -191,3 +191,12 @@ const make = Effect.gen(function* () {
 export const layer = Layer.effect(SubmoduleRepositories, make).pipe(
   Layer.provide(ProcessRunner.layer),
 );
+
+/** For hosts and fixtures whose checkouts have no submodules to read. */
+export const layerEmpty = Layer.succeed(
+  SubmoduleRepositories,
+  SubmoduleRepositories.of({
+    list: Effect.fn("SubmoduleRepositories.list")(() => Effect.succeed([])),
+    listCheckedOut: Effect.fn("SubmoduleRepositories.listCheckedOut")(() => Effect.succeed([])),
+  }),
+);
