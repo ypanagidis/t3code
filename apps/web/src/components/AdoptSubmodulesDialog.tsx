@@ -1,5 +1,7 @@
+/* oxlint-disable t3code/no-untranslated-copy -- fork-only feature, English only */
 import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ProjectId, ProjectSubmodule } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectSubmodule } from "@t3tools/contracts/project";
 import { useEffect, useEffectEvent, useState } from "react";
 import { create } from "zustand";
 
@@ -63,6 +65,7 @@ function AdoptSubmodulesDialog({ environmentId, projectId }: Request) {
     else setCandidates(fresh);
   });
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- one server read per mounted offer, dropped on unmount
   useEffect(() => {
     let cancelled = false;
     void listSubmodules({ environmentId, input: { projectId } }).then((result) => {
