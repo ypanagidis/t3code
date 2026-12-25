@@ -27,6 +27,7 @@ import {
   OrchestrationV2SubagentWorkflow,
   OrchestrationV2SubscribeThreadInput,
   OrchestrationV2ThreadHistoryPage,
+  OrchestrationV2ThreadLaunchWorkspaceStrategy,
   OrchestrationV2TurnItem,
   OrchestrationV2TurnItemJson,
   withMessageSenderNote,
@@ -88,6 +89,19 @@ describe("orchestration V2 contracts", () => {
       { index: 3, label: "build:web", state: "running", totalTokens: 12 },
     ]);
     expect(encodeSubagentWorkflow(workflow).agents[0]).not.toHaveProperty("status");
+  });
+
+  it("preserves trailing spaces in picked repository paths", () => {
+    const codec = Schema.toCodecJson(OrchestrationV2ThreadLaunchWorkspaceStrategy);
+    const decode = Schema.decodeUnknownSync(codec);
+    const encode = Schema.encodeSync(codec);
+    const strategy = {
+      type: "worktree",
+      baseRef: "main",
+      repositories: [{ path: "/shop/ui " }],
+    };
+
+    expect(encode(decode(strategy))).toEqual(strategy);
   });
 
   it("decodes thread event types from a newer server as skippable items", () => {
