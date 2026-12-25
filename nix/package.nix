@@ -15,7 +15,6 @@
   fetchPnpmDeps,
   pnpmConfigHook,
   pnpmBuildHook,
-  pnpm_11,
   nodejs_24,
   electron_44,
   node-gyp,
@@ -39,7 +38,7 @@
 }:
 
 let
-  pnpm = pnpm_11;
+  pnpm = callPackage ./pnpm.nix { };
   nodejs = nodejs_24;
   electron = electron_44;
 
