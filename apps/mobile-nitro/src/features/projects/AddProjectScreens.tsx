@@ -616,6 +616,9 @@ function LocalFolderScreen(props: {
           commandId: CommandId.make(randomUUID()),
           projectId,
           workspaceRoot: resolved.path,
+          projects: appAtomRegistry
+            .get(environmentProjects.projectsAtom)
+            .filter((project) => project.environmentId === environment.environmentId),
         }),
       },
       { reportFailure: false },

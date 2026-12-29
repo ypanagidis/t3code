@@ -1185,6 +1185,7 @@ export const make = Effect.gen(function* () {
       runFork(
         Effect.gen(function* () {
           const canHide = yield* linuxTrayHostAvailable;
+          if (canHide) yield* yield* Ref.get(desktopState.restoreTrayIcon);
           if (window.isDestroyed()) return;
           if (canHide && (yield* shouldHideOnClose)) {
             trayHostCheck = "none";
@@ -1229,9 +1230,10 @@ export const make = Effect.gen(function* () {
         );
         void runPromise(enabled).then((navigationEnabled) => {
           if (!navigationEnabled || window.isDestroyed()) return;
-          const history = window.webContents.navigationHistory;
-          if (direction === "left" && history.canGoBack()) history.goBack();
-          else if (direction === "right" && history.canGoForward()) history.goForward();
+          // The page moves itself: webContents history also counts pages visited inside HTML files.
+          if (direction === "left") window.webContents.send(MENU_ACTION_CHANNEL, "navigation.back");
+          else if (direction === "right")
+            window.webContents.send(MENU_ACTION_CHANNEL, "navigation.forward");
         });
       });
     }
