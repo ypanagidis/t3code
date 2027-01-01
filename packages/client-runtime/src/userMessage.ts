@@ -38,6 +38,8 @@ export const IDLE_COMPACTION_TITLES = {
 } satisfies Record<OrchestrationV2IdleCompaction, string>;
 
 const LEGACY_AUTOMATION_PREFIX = /^\[Triggered by schedule task: [^\r\n]+\]\r?\n\r?\n/;
+/** A message that moved here with its thread; see `importedMessageEvents` on the server. */
+const MOVED_MESSAGE_ID = /^thread:import:[0-9a-f]+:\d+$/;
 const LEGACY_AUTOMATION_MESSAGE_ID = /^scheduled-task-message:(.+):\d+:(?:scheduled|manual)$/;
 const CLAUDE_ULTRATHINK_LINE = /^Ultrathink:\r?\n/;
 // An invisible separator after the blank line marks the prefix as injected, so the
@@ -205,7 +207,10 @@ export function resolveUserMessagePresentation(message: {
     return {
       text,
       attribution: "automation",
-      scheduledTaskId: message.scheduledTaskId,
+      // The task stayed on the other machine, so there is none here to look up or open.
+      scheduledTaskId: MOVED_MESSAGE_ID.test(message.id ?? "")
+        ? undefined
+        : message.scheduledTaskId,
     };
   }
   const legacyPrefix = LEGACY_AUTOMATION_PREFIX.exec(text);
@@ -233,11 +238,27 @@ export function resolveUserMessagePresentation(message: {
 }
 
 type GroupableUserMessage = Parameters<typeof resolveUserMessagePresentation>[0] & {
-  readonly inputIntent?: OrchestrationV2UserMessageInputIntent;
+  readonly inputIntent?: OrchestrationV2UserMessageInputIntent | undefined;
+  readonly projectedItem?:
+    | { readonly item: { readonly status: OrchestrationV2TurnItem["status"] } }
+    | undefined;
 };
 
 function isSteerIntent(intent: OrchestrationV2UserMessageInputIntent | undefined) {
   return intent === "steer" || intent === "promoted_queued_to_steer";
+}
+
+/** Whether the label on the steer above also holds for this one: a read steer's does not cover an unread one. */
+export function continuesSteerLabel(
+  message: Pick<GroupableUserMessage, "inputIntent" | "projectedItem">,
+  previous: Pick<GroupableUserMessage, "inputIntent" | "projectedItem">,
+) {
+  return (
+    isSteerIntent(message.inputIntent) &&
+    isSteerIntent(previous.inputIntent) &&
+    (message.projectedItem?.item.status !== "pending" ||
+      previous.projectedItem?.item.status === "pending")
+  );
 }
 
 /** What the label on a user message says about its delivery, or null for no label. */
@@ -265,11 +286,14 @@ export function resolveUserMessageGrouping(
 ) {
   const isOwnMessage = (value: GroupableUserMessage | undefined) =>
     value?.role === "user" && resolveUserMessagePresentation(value).attribution === null;
-  const isSteer = (value: GroupableUserMessage | undefined) => isSteerIntent(value?.inputIntent);
   const groupedWithPrevious = isOwnMessage(message) && isOwnMessage(previous);
   return {
     groupedWithPrevious,
     groupedWithNext: isOwnMessage(message) && isOwnMessage(next),
-    continuesSteer: groupedWithPrevious && isSteer(message) && isSteer(previous),
+    continuesSteer:
+      groupedWithPrevious &&
+      message !== undefined &&
+      previous !== undefined &&
+      continuesSteerLabel(message, previous),
   };
 }
